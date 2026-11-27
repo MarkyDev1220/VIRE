@@ -55,46 +55,114 @@ open class BaseActivity : AppCompatActivity() {
     }
 
     private fun applyStatusBarInsets() {
-        val rootChild = findViewById<ViewGroup>(android.R.id.content)?.getChildAt(0) ?: return
+        val rootChild = findViewById<ViewGroup>(android.R.id.content)
+            ?.getChildAt(0) ?: return
+
         rootChild.fitsSystemWindows = false
+
         val initialLeft = rootChild.paddingLeft
         val initialTop = rootChild.paddingTop
         val initialRight = rootChild.paddingRight
         val initialBottom = rootChild.paddingBottom
+
         val bottomNav = rootChild.findViewById<View>(R.id.bottomNav)
-        val bottomNavHeight = bottomNav?.layoutParams?.height ?: ViewGroup.LayoutParams.WRAP_CONTENT
-        val bottomNavLeft = bottomNav?.paddingLeft ?: 0
-        val bottomNavTop = bottomNav?.paddingTop ?: 0
-        val bottomNavRight = bottomNav?.paddingRight ?: 0
-        val bottomNavBottom = bottomNav?.paddingBottom ?: 0
+
+        val bottomNavHeight =
+            bottomNav?.layoutParams?.height ?: ViewGroup.LayoutParams.WRAP_CONTENT
+
+        val bottomNavPaddingLeft = bottomNav?.paddingLeft ?: 0
+        val bottomNavPaddingTop = bottomNav?.paddingTop ?: 0
+        val bottomNavPaddingRight = bottomNav?.paddingRight ?: 0
+        val bottomNavPaddingBottom = bottomNav?.paddingBottom ?: 0
 
         ViewCompat.setOnApplyWindowInsetsListener(rootChild) { view, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            val displayCutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
-            val navigationBars = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
-            val bottomInset = maxOf(systemBars.bottom, displayCutout.bottom)
+
+            val systemBars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars()
+            )
+
+            val displayCutout = insets.getInsets(
+                WindowInsetsCompat.Type.displayCutout()
+            )
+
+            val bottomInset = maxOf(
+                systemBars.bottom,
+                displayCutout.bottom
+            )
+
+            val bottomNavIsVisible = bottomNav?.isShown == true
+
             view.setPadding(
                 initialLeft + maxOf(systemBars.left, displayCutout.left),
                 initialTop + maxOf(systemBars.top, displayCutout.top),
                 initialRight + maxOf(systemBars.right, displayCutout.right),
-                initialBottom + if (bottomNav == null) bottomInset else 0
+                initialBottom + if (bottomNavIsVisible) 0 else bottomInset
             )
+
             bottomNav?.let { nav ->
-                if (bottomNavHeight > 0) {
+
+                if (bottomNavIsVisible) {
+
                     nav.layoutParams = nav.layoutParams.apply {
-                        height = bottomNavHeight + maxOf(navigationBars.bottom, displayCutout.bottom)
+                        height = if (bottomNavHeight > 0) {
+                            bottomNavHeight + bottomInset
+                        } else {
+                            bottomNavHeight
+                        }
                     }
+
+                    nav.setPadding(
+                        bottomNavPaddingLeft,
+                        bottomNavPaddingTop,
+                        bottomNavPaddingRight,
+                        bottomNavPaddingBottom + bottomInset
+                    )
                 }
-                nav.setPadding(
-                    bottomNavLeft,
-                    bottomNavTop,
-                    bottomNavRight,
-                    bottomNavBottom + maxOf(navigationBars.bottom, displayCutout.bottom)
-                )
             }
+
             insets
         }
+
         ViewCompat.requestApplyInsets(rootChild)
+    }
+
+    protected fun applyBottomSystemBarInset(
+        target: View,
+        includeKeyboard: Boolean = false
+    ) {
+        val initialLeft = target.paddingLeft
+        val initialTop = target.paddingTop
+        val initialRight = target.paddingRight
+        val initialBottom = target.paddingBottom
+
+        ViewCompat.setOnApplyWindowInsetsListener(target) { view, insets ->
+
+            val navigationInset = insets.getInsets(
+                WindowInsetsCompat.Type.navigationBars() or
+                    WindowInsetsCompat.Type.displayCutout()
+            ).bottom
+
+            val keyboardInset = if (includeKeyboard) {
+                insets.getInsets(
+                    WindowInsetsCompat.Type.ime()
+                ).bottom
+            } else {
+                0
+            }
+
+            val bottomInset = maxOf(navigationInset, keyboardInset)
+
+            view.setPadding(
+                initialLeft,
+                initialTop,
+                initialRight,
+                initialBottom + bottomInset
+            )
+
+            insets
+        }
+
+        ViewCompat.requestApplyInsets(target)
     }
 
     override fun onResume() {

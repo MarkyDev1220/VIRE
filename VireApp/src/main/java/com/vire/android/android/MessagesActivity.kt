@@ -72,6 +72,14 @@ class MessagesActivity : BaseActivity() {
         MessageManager.initialize(this)
 
         bindViews()
+
+        // Keep the chat interface above Android navigation
+        // and move it above the keyboard when typing.
+        applyBottomSystemBarInset(
+            target = chatContainer,
+            includeKeyboard = true
+        )
+
         setupAdapters()
         setupSearch()
         setupTabs()
