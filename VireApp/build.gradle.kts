@@ -20,6 +20,7 @@ android {
         viewBinding = true
         compose = true
     }
+    experimentalProperties["android.experimental.art-profile.enable"] = false
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
